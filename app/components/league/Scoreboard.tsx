@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { RankedItem } from "@/lib/domain/league/types";
 import type { Movement } from "@/lib/domain/league/standings";
+import type { SeasonInfo } from "@/lib/domain/league/season";
 import { hasNoStatsYet, hasPendingResults } from "@/lib/domain/league/rules";
 import { formatPoints } from "@/lib/shared/format";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon, ShareIcon, StarIcon } from "@/app/components/ui/icons";
@@ -19,6 +20,8 @@ type ScoreboardProps = {
   /** Cuántas filas se ven antes de "Ver todos" (solo variante compacta). */
   limit?: number;
   variant?: "compact" | "full";
+  /** Con la temporada cerrada el título pasa a "Ranking final" y el líder lleva el chip de campeón. */
+  season?: SeasonInfo;
 };
 
 function Chip({ children, tone }: { children: React.ReactNode; tone: "pila" | "line" }) {
@@ -43,7 +46,7 @@ function MovementMark({ delta }: { delta: number | null }) {
   );
 }
 
-function Row({ mc, move, following, pending, onOpen }: { mc: RankedItem; move?: Movement; following: boolean; pending: boolean; onOpen: (alias: string) => void }) {
+function Row({ mc, move, following, pending, champion, onOpen }: { mc: RankedItem; move?: Movement; following: boolean; pending: boolean; champion: boolean; onOpen: (alias: string) => void }) {
   const leader = mc.posicion === 1;
   return (
     <li>
@@ -58,7 +61,8 @@ function Row({ mc, move, following, pending, onOpen }: { mc: RankedItem; move?: 
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className={`break-words text-base font-bold uppercase ${leader ? "text-pila" : ""}`}>{mc.alias}</span>
             {following && <StarIcon filled className="h-4 w-4 shrink-0 text-pila" aria-label="Lo sigues" role="img" />}
-            {mc.estado === "campeon" && <Chip tone="pila">Campeón</Chip>}
+            {champion && <Chip tone="pila">Campeón de la temporada</Chip>}
+            {mc.estado === "campeon" && <Chip tone={champion ? "line" : "pila"}>Campeón de la fecha</Chip>}
             {mc.empatado && <Chip tone="line">Empate</Chip>}
             {pending && <Chip tone="line">Pendiente</Chip>}
             {move?.debut ? <Chip tone="line">Debut</Chip> : <MovementMark delta={move?.delta ?? null} />}
@@ -80,7 +84,7 @@ function Row({ mc, move, following, pending, onOpen }: { mc: RankedItem; move?: 
 }
 
 /** El marcador oficial: tabla de la liga con ficha de cada MC. */
-export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5, variant = "compact" }: ScoreboardProps) {
+export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5, variant = "compact", season }: ScoreboardProps) {
   const [expanded, setExpanded] = useState(false);
   const [query, setQuery] = useState("");
   const { openMc } = useOverlays();
@@ -96,11 +100,15 @@ export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5,
   const canExpand = !isFull && ranking.length > limit;
   const provisional = ranking.length > 0 && hasPendingResults(ranking, latestEventId);
   const tiesVisible = rows.some((r) => r.empatado);
+  const closed = Boolean(season?.closed);
 
   return (
     <section aria-labelledby="ranking-titulo" className="board overflow-hidden">
       <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-4 sm:px-4">
-        <h2 id="ranking-titulo" className="display text-4xl sm:text-5xl">Ranking</h2>
+        <div>
+          <h2 id="ranking-titulo" className="display text-4xl sm:text-5xl">{closed ? "Ranking final" : "Ranking"}</h2>
+          {closed && <p className="mt-1 text-sm font-semibold text-muted-ink">{season?.label} · terminada</p>}
+        </div>
         <div className="flex items-center gap-3 pb-1">
           <p className="num text-sm font-semibold text-muted-ink">
             {isFull ? `${ranking.length} MCs` : `Top ${Math.min(limit, ranking.length)}`}
@@ -148,7 +156,7 @@ export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5,
             <span>#</span><span>MC</span><span className="hidden text-right sm:block">Récord</span><span className="text-right">Pts</span>
           </div>
           <ul className="divide-y divide-ink-line">
-            {rows.map((mc) => <Row key={mc.alias} mc={mc} move={movement.get(mc.alias.trim().toLowerCase())} following={isFollowing(mc.alias)} pending={hasNoStatsYet(mc, latestEventId)} onOpen={openMc} />)}
+            {rows.map((mc) => <Row key={mc.alias} mc={mc} move={movement.get(mc.alias.trim().toLowerCase())} following={isFollowing(mc.alias)} pending={hasNoStatsYet(mc, latestEventId)} champion={closed && mc.posicion === 1} onOpen={openMc} />)}
           </ul>
         </>
       )}

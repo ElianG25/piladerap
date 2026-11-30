@@ -7,6 +7,7 @@ import type { Countdown } from "@/app/hooks/useEventCountdown";
 import type { Section } from "@/app/hooks/useSectionRouter";
 import { asHttpUrl } from "@/lib/shared/youtube";
 import { computeMovement } from "@/lib/domain/league/standings";
+import { getSeasonInfo } from "@/lib/domain/league/season";
 import { OverlayProvider } from "@/app/components/league/OverlayProvider";
 import { SeasonExtras } from "@/app/components/league/SeasonExtras";
 import { LeagueHero } from "@/app/components/league/LeagueHero";
@@ -55,6 +56,8 @@ export function HomeView({
   const slogan = league.config?.brandSlogan || "Vamo' a prender la plaza";
   const instagramUrl = asHttpUrl(league.config?.instagramUrl);
   const videoId = league.config?.backgroundVideoId?.trim() || null;
+  const season = getSeasonInfo(league.config);
+  const podium = useMemo(() => ranking.filter((r) => r.posicion <= 3), [ranking]);
   const movement = useMemo(
     () => computeMovement(ranking, battles, league.latestCompletedEvent?.eventId ?? null),
     [ranking, battles, league.latestCompletedEvent?.eventId]
@@ -103,11 +106,12 @@ export function HomeView({
                   <LeagueHero
                     league={league} battles={battles} timeLeft={timeLeft} videoId={videoId} slogan={slogan}
                     counts={{ mcs: ranking.length, batallas: battles.length, fechas: events.length }}
+                    season={season} podium={podium}
                     onNavigate={onNavigate}
                   />
                   <NotificationBanner />
                   <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-start">
-                    {showRanking && <Scoreboard ranking={ranking} movement={movement} latestEventId={league.latestCompletedEvent?.eventId ?? null} />}
+                    {showRanking && <Scoreboard ranking={ranking} movement={movement} latestEventId={league.latestCompletedEvent?.eventId ?? null} season={season} />}
                     <LatestBattles battles={battles} latestEvent={league.latestCompletedEvent} onNavigate={onNavigate} />
                   </div>
                   <ScoringRules />
@@ -115,7 +119,7 @@ export function HomeView({
               )}
               {section === "ranking" && (
                 <div className="grid gap-8 lg:grid-cols-[minmax(0,44rem)_1fr] lg:items-start">
-                  <Scoreboard ranking={ranking} movement={movement} latestEventId={league.latestCompletedEvent?.eventId ?? null} limit={ranking.length} variant="full" />
+                  <Scoreboard ranking={ranking} movement={movement} latestEventId={league.latestCompletedEvent?.eventId ?? null} limit={ranking.length} variant="full" season={season} />
                   <div className="space-y-8">
                     <ScoringRules narrow />
                     <SeasonExtras ranking={ranking} battles={battles} events={events} />
@@ -124,14 +128,14 @@ export function HomeView({
               )}
               {section === "fechas" && <EventTimeline events={events} battles={battles} media={media} />}
               {section === "batallas" && <BattleArchive battles={battles} events={events} media={media} />}
-              {section === "inscripcion" && <RegistrationCard activeEvent={league.activeEvent} capacity={league.capacity} registrations={league.registrations} />}
+              {section === "inscripcion" && <RegistrationCard activeEvent={league.activeEvent} capacity={league.capacity} registrations={league.registrations} season={season} />}
             </motion.div>
           </AnimatePresence>
         </div>
 
         <footer className="border-t-2 border-ink">
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-sm font-semibold sm:px-6">
-            <p>Pila de Ra&apos; · Temporada {new Date().getFullYear()}</p>
+            <p>Pila de Ra&apos; · {season.label}</p>
             <p className="flex flex-wrap gap-x-5 gap-y-1">
               {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer" className="inline-block py-2 underline decoration-2 underline-offset-4 hover:bg-pila">Instagram</a>}
               <a href={YOUTUBE_CHANNEL} target="_blank" rel="noreferrer" className="inline-block py-2 underline decoration-2 underline-offset-4 hover:bg-pila">YouTube</a>

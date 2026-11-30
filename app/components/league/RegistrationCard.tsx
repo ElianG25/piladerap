@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import type { LeagueEvent, Registration } from "@/lib/domain/league/types";
+import type { SeasonInfo } from "@/lib/domain/league/season";
 import { getErrorMessage } from "@/lib/domain/league/registrationErrors";
 import { formatEventDate } from "@/lib/shared/format";
 import { usePushSubscription } from "@/app/hooks/usePushSubscription";
@@ -12,6 +13,7 @@ type RegistrationCardProps = {
   activeEvent: LeagueEvent | null;
   capacity: { total: number; restantes: number; max: number };
   registrations: Registration[];
+  season?: SeasonInfo;
 };
 type FormState = { nombre: string; alias: string; telefono: string; instagram: string };
 const blank: FormState = { nombre: "", alias: "", telefono: "", instagram: "" };
@@ -24,12 +26,12 @@ const FIELDS = [
 ] as const;
 
 /** Estado cerrado: en vez de un formulario apagado, un aviso claro y la forma de enterarse cuando abran. */
-function ClosedNotice() {
+function ClosedNotice({ season }: { season?: SeasonInfo }) {
   const { status, isSubscribed, busy, subscribe } = usePushSubscription();
   return (
     <div className="on-ink board mt-6 p-5">
-      <p className="text-lg font-bold">La próxima fecha todavía no abre inscripciones.</p>
-      <p className="mt-1 text-base text-muted-ink">Activa los avisos y te escribimos apenas se abran los cupos.</p>
+      <p className="text-lg font-bold">{season?.closed ? `La ${season.label} terminó. ${season.nextNote}` : "La próxima fecha todavía no abre inscripciones."}</p>
+      <p className="mt-1 text-base text-muted-ink">{season?.closed ? "Activa los avisos y te escribimos apenas abra la próxima temporada." : "Activa los avisos y te escribimos apenas se abran los cupos."}</p>
       {status === "ready" && !isSubscribed && (
         <button type="button" onClick={subscribe} disabled={busy} className={`${btnPila} mt-4`}>
           <BellIcon className="h-4 w-4" />
@@ -46,7 +48,7 @@ function ClosedNotice() {
   );
 }
 
-export function RegistrationCard({ activeEvent, capacity, registrations }: RegistrationCardProps) {
+export function RegistrationCard({ activeEvent, capacity, registrations, season }: RegistrationCardProps) {
   const [form, setForm] = useState<FormState>(blank);
   const [hp, setHp] = useState(""); // honeypot anti-spam (debe quedar vacío)
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -87,11 +89,11 @@ export function RegistrationCard({ activeEvent, capacity, registrations }: Regis
   return (
     <section aria-labelledby="inscripcion-titulo" className="mx-auto max-w-xl">
       <h2 id="inscripcion-titulo" className="display text-5xl sm:text-6xl">
-        {isOpen ? "Asegura tu cupo" : "Inscripciones cerradas"}
+        {isOpen ? "Asegura tu cupo" : season?.closed ? "Temporada cerrada" : "Inscripciones cerradas"}
       </h2>
 
       {!isOpen ? (
-        <ClosedNotice />
+        <ClosedNotice season={season} />
       ) : (
         <>
           <p className="mt-3 text-base text-muted">

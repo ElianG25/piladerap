@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import type { Battle, LeaguePayload } from "@/lib/domain/league/types";
+import type { Battle, LeaguePayload, RankedItem } from "@/lib/domain/league/types";
+import type { SeasonInfo } from "@/lib/domain/league/season";
 import type { Countdown } from "@/app/hooks/useEventCountdown";
 import type { Section } from "@/app/hooks/useSectionRouter";
 import { getFinalBattle } from "@/lib/domain/league/rounds";
@@ -23,6 +24,9 @@ type LeagueHeroProps = {
   videoId: string | null;
   slogan: string;
   counts: { mcs: number; batallas: number; fechas: number };
+  season: SeasonInfo;
+  /** Los 3 primeros del ranking (con empates). Solo se usan al cerrar la temporada. */
+  podium: RankedItem[];
   onNavigate: (to: Section) => void;
 };
 
@@ -33,7 +37,7 @@ const UNITS: [keyof Countdown, string][] = [["d", "días"], ["h", "horas"], ["m"
  * quién ganó. Si hay una fecha por venir o en vivo, la losa cambia a lo que
  * importa en ese momento (cuenta regresiva, cupos, ver en vivo).
  */
-export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts, onNavigate }: LeagueHeroProps) {
+export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts, season, podium, onNavigate }: LeagueHeroProps) {
   const { openVideo } = useOverlays();
 
   const featured = league.featuredEvent;
@@ -42,6 +46,11 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
     featured?.estado === "en_vivo" ? "live"
     : featured && (featured.estado === "inscripciones" || featured.estado === "anunciada") ? "upcoming"
     : "result";
+
+  // Temporada cerrada y sin fecha por venir: el titular es el campeón de la liga, no el de la última fecha.
+  const seasonOver = season.closed && mode === "result";
+  const champions = podium.filter((p) => p.posicion === 1);
+  const placeNames = (pos: number) => podium.filter((p) => p.posicion === pos).map((p) => p.alias).join(" · ");
 
   const resultEvent = mode === "result" ? (featured?.estado === "finalizada" ? featured : last ?? featured) : last;
   const photoSource = resultEvent;
@@ -53,17 +62,19 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
   const pct = league.capacity.max > 0 ? Math.min(100, Math.round((league.capacity.total / league.capacity.max) * 100)) : 0;
 
   const headline =
-    mode === "result" ? resultEvent?.campeon || resultEvent?.titulo || "La plaza sigue viva"
+    seasonOver && champions.length ? champions.map((c) => c.alias).join(" · ")
+    : mode === "result" ? resultEvent?.campeon || resultEvent?.titulo || "La plaza sigue viva"
     : featured?.titulo || "Próxima fecha";
 
   const lead =
-    mode === "result"
+    seasonOver && champions.length ? `${champions.length > 1 ? "Campeones" : "Campeón"} de la ${season.label}`
+    : mode === "result"
       ? resultEvent?.campeon ? `Campeón de la ${resultEvent.titulo}` : "Última fecha"
       : mode === "live" ? "Hoy se juega en la plaza"
       : featured?.estado === "inscripciones" ? "Ya puedes inscribirte" : "Fecha confirmada";
 
   return (
-    <section aria-label="Última fecha" className="grid overflow-hidden border-2 border-ink bg-pila lg:grid-cols-[1.3fr_1fr]">
+    <section aria-label={seasonOver ? `Campeón de la ${season.label}` : "Última fecha"} className="grid overflow-hidden border-2 border-ink bg-pila lg:grid-cols-[1.3fr_1fr]">
       {/* Foto real de la final (o la pila si todavía no hay video) */}
       <div className="relative min-h-60 bg-ink lg:min-h-[24rem]">
         {finalId ? (
@@ -85,6 +96,9 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
       {/* Losa amarilla */}
       <div className="flex flex-col gap-5 p-5 text-ink sm:p-7">
         <div className="flex flex-wrap items-center gap-2">
+          {seasonOver && (
+            <span className="inline-flex items-center bg-ink px-2 py-1 text-xs font-bold uppercase leading-none tracking-wide text-pila">Temporada cerrada</span>
+          )}
           {mode === "live" && <EventStatusBadge status="en_vivo" />}
           {mode === "upcoming" && featured && <EventStatusBadge status={featured.estado} />}
         </div>
@@ -98,7 +112,14 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
             {headline}
           </motion.h1>
           <p className="mt-2 text-lg font-bold">{lead}</p>
-          {mode === "result" && resultEvent && (
+          {seasonOver && (
+            <dl className="mt-3 space-y-1 text-base">
+              {placeNames(2) && <div className="flex gap-2"><dt className="font-semibold">Subcampeón</dt><dd className="font-bold uppercase">{placeNames(2)}</dd></div>}
+              {placeNames(3) && <div className="flex gap-2"><dt className="font-semibold">Tercer lugar</dt><dd className="font-bold uppercase">{placeNames(3)}</dd></div>}
+              {resultEvent?.campeon && <div className="flex gap-2"><dt className="font-semibold">Última fecha</dt><dd className="font-bold uppercase">{resultEvent.campeon}</dd></div>}
+            </dl>
+          )}
+          {mode === "result" && !seasonOver && resultEvent && (
             <dl className="mt-3 space-y-1 text-base">
               {resultEvent.subcampeon && (
                 <div className="flex gap-2"><dt className="font-semibold">Subcampeón</dt><dd className="font-bold uppercase">{resultEvent.subcampeon}</dd></div>
@@ -145,6 +166,8 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
           </>
         )}
 
+        {seasonOver && <p className="text-base font-bold">{season.nextNote}</p>}
+
         <div className="mt-auto flex flex-wrap gap-2">
           {mode === "live" && featured && (
             <>
@@ -163,11 +186,11 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
             <button type="button" className={btnInk}
               onClick={() => openVideo({ id: finalId, title: finalTitle, url: finalBattle.youtubeUrl, battleId: finalBattle.battleId })}>
               <PlayIcon className="h-4 w-4" />
-              Ver la final
+              {seasonOver ? "Ver la última final" : "Ver la final"}
             </button>
           )}
           {mode === "result" && (
-            <button type="button" onClick={() => onNavigate("ranking")} className={finalId ? btnOutline : btnInk}>Ver el ranking</button>
+            <button type="button" onClick={() => onNavigate("ranking")} className={finalId ? btnOutline : btnInk}>{seasonOver ? "Ver el ranking final" : "Ver el ranking"}</button>
           )}
         </div>
 
