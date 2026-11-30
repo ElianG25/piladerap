@@ -140,7 +140,7 @@ export function validateLeagueData(league: LeaguePayload, options: ValidateOptio
     }
     if (b.estado === "publicada" && !b.ganador)
       add({ severity: "warning", code: "BATALLA_SIN_RESULTADO", where: battleWhere(b), message: `${players.join(" vs ")} está publicada pero no tiene ganador.` });
-    if (b.ganador && !/^(directa|r[eé]plica)$/i.test(b.tipoResultado.trim()))
+    if (b.ganador && !/^(directa|r[eé]plica|descalificaci[oó]n)$/i.test(b.tipoResultado.trim()))
       add({ severity: "warning", code: "TIPO_RESULTADO_RARO", where: battleWhere(b),
         message: `tipoResultado "${b.tipoResultado}" no es ni directa ni replica, así que se cuenta como directa.` });
     if (b.youtubeUrl && !getYouTubeId(b.youtubeUrl))

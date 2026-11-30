@@ -62,3 +62,5 @@ next-env.d.ts
 /fotos-mcs/*
 !/fotos-mcs/LEEME.txt
 !/fotos-mcs/enfoque.json
+
+pdr-respaldo*.xlsx

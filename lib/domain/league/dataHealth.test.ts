@@ -126,6 +126,14 @@ describe("validateLeagueData", () => {
     expect(codes(l)).not.toContain("BONUS_MENOR_QUE_TERCEROS");
   });
 
+  it("descalificacion es un tipo de resultado válido", () => {
+    const l = league({
+      ranking: [rk({ alias: "Ana", puntosLiga: 1, bonus: 1, derrotas: 0 }), rk({ alias: "Beto" })],
+      battles: [bt({ ronda: "Tercer Puesto", tipoResultado: "descalificacion", youtubeUrl: "" })],
+    });
+    expect(codes(l)).not.toContain("TIPO_RESULTADO_RARO");
+  });
+
   it("avisa si bonus es menor que los terceros puestos ganados", () => {
     const l = league({
       ranking: [rk({ alias: "Ana", puntosLiga: 1, bonus: 0 }), rk({ alias: "Beto" })],

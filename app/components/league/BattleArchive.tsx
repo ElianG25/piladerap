@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Battle, LeagueEvent, MediaItem } from "@/lib/domain/league/types";
 import { getEventPlaylistUrl } from "@/lib/domain/league/rules";
 import { groupByRound, orderBracketRounds } from "@/lib/domain/league/rounds";
-import { isReplica, isThirdPlace, THIRD_PLACE_BONUS } from "@/lib/domain/league/scoring";
+import { isDisqualification, isReplica, isThirdPlace, THIRD_PLACE_BONUS } from "@/lib/domain/league/scoring";
 import { getYouTubeId } from "@/lib/shared/youtube";
 import { ExternalIcon, PlayIcon } from "@/app/components/ui/icons";
 import { btnOutline } from "@/app/components/ui/buttons";
@@ -31,6 +31,7 @@ function MatchCard({ battle, onPlay }: { battle: Battle; onPlay: (v: NonNullable
   const title = `${players.join(" vs ")} · ${battle.ronda}`;
   const winner = battle.ganador ? norm(battle.ganador) : "";
   const replica = isReplica(battle.tipoResultado);
+  const disqualified = isDisqualification(battle.tipoResultado);
 
   return (
     <article className="grid w-full grid-cols-[1fr_auto] border-2 border-ink bg-paper">
@@ -45,7 +46,10 @@ function MatchCard({ battle, onPlay }: { battle: Battle; onPlay: (v: NonNullable
           );
         })}
         <p className="border-t-2 border-ink px-3 py-1.5 text-sm font-semibold text-muted">
-          {battle.ganador ? (isThirdPlace(battle.ronda) ? `Ganó el tercer puesto · +${THIRD_PLACE_BONUS} punto` : replica ? "Ganó con réplica" : "Ganó directo") : "Sin resultado"}
+          {!battle.ganador ? "Sin resultado"
+            : isThirdPlace(battle.ronda) ? `${disqualified ? "Ganó el tercer puesto por descalificación" : "Ganó el tercer puesto"} · +${THIRD_PLACE_BONUS} punto`
+            : disqualified ? "Ganó por descalificación"
+            : replica ? "Ganó con réplica" : "Ganó directo"}
         </p>
         {battle.videoCompartido && (
           <p className="border-t-2 border-ink px-3 py-1.5 text-xs font-semibold text-muted">Se juega en el video de la Final</p>

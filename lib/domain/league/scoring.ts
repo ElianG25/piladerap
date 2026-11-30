@@ -19,6 +19,11 @@ export function isReplica(tipoResultado: string): boolean {
   return /r[eé]plica/i.test(tipoResultado);
 }
 
+/** Resultado por descalificación del rival: la batalla no se pelea, así que no hay video propio. */
+export function isDisqualification(tipoResultado: string): boolean {
+  return /descalificaci[oó]n/i.test(tipoResultado);
+}
+
 /** ¿Es la batalla por el tercer puesto? (cuenta distinto: ver arriba). */
 export function isThirdPlace(ronda: string): boolean {
   return ronda.trim().toLowerCase() === "tercer puesto";

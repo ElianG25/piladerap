@@ -150,6 +150,14 @@ describe("video del tercer puesto", () => {
     expect(third.videoCompartido).toBeUndefined();
   });
 
+  it("si el tercer puesto se ganó por descalificación no hereda video (no se peleó)", () => {
+    const dq = bt("f4", "Tercer Puesto", "Cris", "Dani", "descalificacion");
+    const [, third] = shareFinalVideoWithThirdPlace([final, dq]);
+    expect(third.youtubeUrl).toBe("");
+    expect(third.videoCompartido).toBeUndefined();
+    expect(eventPoints([dq], "f4").get("cris")).toBe(1); // igual suma el punto extra
+  });
+
   it("no toma el video de la Final de otra fecha ni toca otras rondas", () => {
     const out = shareFinalVideoWithThirdPlace([final, bt("f3", "Tercer Puesto", "Cris", "Dani"), bt("f4", "Semifinal", "Ana", "Cris")]);
     expect(out[1].youtubeUrl).toBe("");

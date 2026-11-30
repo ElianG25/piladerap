@@ -1,5 +1,5 @@
 import type { Battle } from "./types";
-import { isThirdPlace } from "./scoring";
+import { isDisqualification, isThirdPlace } from "./scoring";
 
 const ORDER = ["octavos", "cuartos", "semifinal", "final", "tercer puesto"];
 
@@ -37,7 +37,7 @@ export function getFinalBattle(battles: Battle[], eventId: string): Battle | nul
  */
 export function shareFinalVideoWithThirdPlace(battles: Battle[]): Battle[] {
   return battles.map((b) => {
-    if (b.youtubeUrl || !isThirdPlace(b.ronda)) return b;
+    if (b.youtubeUrl || !isThirdPlace(b.ronda) || isDisqualification(b.tipoResultado)) return b; // por descalificación no se peleó
     const final = getFinalBattle(battles, b.eventId);
     return final?.youtubeUrl ? { ...b, youtubeUrl: final.youtubeUrl, videoCompartido: true } : b;
   });
