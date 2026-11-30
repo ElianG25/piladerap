@@ -64,3 +64,4 @@ next-env.d.ts
 !/fotos-mcs/enfoque.json
 
 pdr-respaldo*.xlsx
+~$*
