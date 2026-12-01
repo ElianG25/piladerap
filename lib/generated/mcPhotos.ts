@@ -3,10 +3,13 @@
  * Lo genera `npm run fotos`; no se edita a mano.
  */
 export const MC_PHOTO_SLUGS: readonly string[] = [
+  "big-barras",
   "chase",
   "dinamita",
   "felpa-divo",
+  "jakob",
   "numenosis",
   "r16",
+  "reimy",
   "stewart"
 ];
