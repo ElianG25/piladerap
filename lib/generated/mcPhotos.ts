@@ -8,6 +8,7 @@ export const MC_PHOTO_SLUGS: readonly string[] = [
   "dinamita",
   "felpa-divo",
   "jakob",
+  "leamback",
   "numenosis",
   "r16",
   "reimy",
