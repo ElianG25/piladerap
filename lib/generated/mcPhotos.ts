@@ -11,5 +11,6 @@ export const MC_PHOTO_SLUGS: readonly string[] = [
   "numenosis",
   "r16",
   "reimy",
-  "stewart"
+  "stewart",
+  "th3ra"
 ];
