@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Battle, LeagueEvent, MediaItem } from "@/lib/domain/league/types";
 import { getEventPlaylistUrl } from "@/lib/domain/league/rules";
 import { groupByRound, orderBracketRounds } from "@/lib/domain/league/rounds";
-import { isDisqualification, isReplica, isThirdPlace, THIRD_PLACE_BONUS } from "@/lib/domain/league/scoring";
+import { isDisqualification, isOffRecord, isReplica, isThirdPlace, isTiebreak, THIRD_PLACE_BONUS } from "@/lib/domain/league/scoring";
 import { getYouTubeId } from "@/lib/shared/youtube";
 import { ExternalIcon, PlayIcon } from "@/app/components/ui/icons";
 import { btnOutline } from "@/app/components/ui/buttons";
@@ -48,6 +48,7 @@ function MatchCard({ battle, onPlay }: { battle: Battle; onPlay: (v: NonNullable
         <p className="border-t-2 border-ink px-3 py-1.5 text-sm font-semibold text-muted">
           {!battle.ganador ? "Sin resultado"
             : isThirdPlace(battle.ronda) ? `${disqualified ? "Ganó el tercer puesto por descalificación" : "Ganó el tercer puesto"} · +${THIRD_PLACE_BONUS} punto`
+            : isTiebreak(battle.ronda) ? "Ganó el desempate"
             : disqualified ? "Ganó por descalificación"
             : replica ? "Ganó con réplica" : "Ganó directo"}
         </p>
@@ -130,18 +131,19 @@ export function BattleArchive({ battles, events, media }: BattleArchiveProps) {
   const current = eventsWithBattles.find((e) => e.eventId === selectedId) ?? eventsWithBattles[0] ?? null;
   const playlistUrl = current ? getEventPlaylistUrl(current, media) : null;
 
-  const { main, bracketRounds, connectors, third, isBracket } = useMemo(() => {
+  const { main, bracketRounds, connectors, extras, isBracket } = useMemo(() => {
     const all = current ? groupByRound(battles.filter((b) => b.eventId === current.eventId)) : [];
-    const mainRounds = all.filter((g) => norm(g.ronda) !== "tercer puesto");
-    const thirdRound = all.find((g) => norm(g.ronda) === "tercer puesto") ?? null;
+    // Tercer puesto y desempate van fuera de las llaves.
+    const mainRounds = all.filter((g) => !isOffRecord(g.ronda));
+    const extraRounds = all.filter((g) => isOffRecord(g.ronda));
     const counts = mainRounds.map((g) => g.battles.length);
     const bracket = counts.length >= 2 && counts.every((c, i) => i === 0 || c * 2 === counts[i - 1]);
     // Las llaves se ordenan por quién peleó contra quién, no por el orden de la hoja.
     const aligned = bracket ? orderBracketRounds(mainRounds) : { rounds: mainRounds, problems: [] as string[] };
-    return { main: mainRounds, bracketRounds: aligned.rounds, connectors: aligned.problems.length === 0, third: thirdRound, isBracket: bracket };
+    return { main: mainRounds, bracketRounds: aligned.rounds, connectors: aligned.problems.length === 0, extras: extraRounds, isBracket: bracket };
   }, [battles, current]);
 
-  const stacked = [...main, ...(third ? [third] : [])];
+  const stacked = [...main, ...extras];
 
   return (
     <section aria-labelledby="batallas-titulo">
@@ -182,12 +184,12 @@ export function BattleArchive({ battles, events, media }: BattleArchiveProps) {
             {isBracket ? (
               <>
                 <Bracket rounds={bracketRounds} connectors={connectors} onPlay={openVideo} />
-                {third && (
-                  <section className="mt-8 hidden max-w-sm lg:ml-auto lg:block" aria-label={third.ronda}>
-                    <h3 className="display mb-2 text-3xl">{third.ronda}</h3>
-                    {third.battles.map((b) => <MatchCard key={b.battleId} battle={b} onPlay={openVideo} />)}
+                {extras.map((g) => (
+                  <section key={g.ronda} className="mt-8 hidden max-w-sm lg:ml-auto lg:block" aria-label={g.ronda}>
+                    <h3 className="display mb-2 text-3xl">{g.ronda}</h3>
+                    {g.battles.map((b) => <MatchCard key={b.battleId} battle={b} onPlay={openVideo} />)}
                   </section>
-                )}
+                ))}
                 <StackedRounds rounds={stacked} onPlay={openVideo} className="lg:hidden" />
               </>
             ) : (

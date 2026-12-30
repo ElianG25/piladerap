@@ -58,3 +58,12 @@ function headToHeadScores(group: RankingItem[], battles: Battle[]): Map<string, 
   }
   return scores;
 }
+
+/**
+ * Puesto del empate que no cabe entero en los cupos (lo decide una batalla
+ * extra); null si el corte está limpio. Espera la tabla ya ordenada.
+ */
+export function tieAtCut(ranking: RankedItem[], spots: number): number | null {
+  const inside = ranking.filter((r) => r.posicion <= spots);
+  return inside.length > spots ? inside[inside.length - 1].posicion : null;
+}

@@ -19,7 +19,7 @@ export function ScoringRules({ compact = false, narrow = false }: { compact?: bo
       </p>
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted">
         Si dos MCs terminan con los mismos puntos, gana quien le ganó al otro en una batalla directa.
-        Si nunca se cruzaron, el empate se mantiene y comparten posición.
+        Si eso no lo resuelve, se puede desempatar con una batalla extra, que no suma puntos; mientras tanto comparten posición.
       </p>
     </section>
   );

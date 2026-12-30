@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rankLeague } from "./ranking";
+import { rankLeague, tieAtCut } from "./ranking";
 import { battlePoints, isReplica } from "./scoring";
 import { getMcBattles, summarizeMcBattles } from "./profile";
 import { getFinalBattle, groupByRound, orderBracketRounds, roundRank } from "./rounds";
@@ -158,5 +158,26 @@ describe("orderBracketRounds", () => {
     const { problems } = orderBracketRounds(broken);
     expect(problems.length).toBeGreaterThan(0);
     expect(problems.join(" ")).toContain("Z");
+  });
+});
+
+describe("desempate por batalla extra", () => {
+  const tabla = [mkRank({ alias: "A", puntosLiga: 9 }), mkRank({ alias: "B", puntosLiga: 4 }), mkRank({ alias: "C", puntosLiga: 4 })];
+  const extra = mkBattle({ ronda: "Desempate", ganador: "C", perdedor: "B", cuentaParaLiga: false });
+
+  it("avisa del empate que no cabe en los cupos y la batalla extra lo rompe", () => {
+    expect(tieAtCut(rankLeague(tabla, []), 2)).toBe(2);
+    const resuelto = rankLeague(tabla, [extra]);
+    expect(resuelto.map((x) => [x.alias, x.posicion])).toEqual([["A", 1], ["C", 2], ["B", 3]]);
+    expect(tieAtCut(resuelto, 2)).toBeNull();
+  });
+
+  it("no hay aviso si todos los empatados caben", () => {
+    expect(tieAtCut(rankLeague(tabla, []), 3)).toBeNull();
+  });
+
+  it("no suma puntos ni entra en el récord", () => {
+    expect(battlePoints("directa", true, "Desempate")).toBe(0);
+    expect(summarizeMcBattles(getMcBattles([extra], "C"))).toEqual({ puntos: 0, victorias: 0, derrotas: 0, replicas: 0 });
   });
 });

@@ -33,7 +33,7 @@ Una liga con reglas claras (puntos por victoria directa/réplica, desempate por 
 - Next.js 16 / React 19, Tailwind 4, Framer Motion, Upstash Redis + Vercel Cron (plan Hobby), web-push. Dominio puro en `lib/domain`, casos de uso en `lib/application`, I/O en `lib/infrastructure`.
 - Fuente de verdad del ranking: hoja `Ranking`. Hay medios puntos heredados de un sistema de votación primitivo en la Fecha 1 (se conservan tal cual).
 - Inscripción hoy es presencial (`registrationMode`).
-- Rumbo a la Nacional 2027: el ranking de la Temporada 2 es la clasificación y solo pasan los 16 primeros (Config: `nacionalNombre`, `nacionalCupos`, `nacionalTemporada`). El ranking de la Temporada 1 no clasifica.
+- Rumbo a la Nacional 2027: el ranking de la Temporada 2 es la clasificación y solo pasan los 16 primeros (Config: `nacionalNombre`, `nacionalCupos`, `nacionalTemporada`). El ranking de la Temporada 1 no clasifica. Empates: enfrentamiento directo o batalla extra (fila en Batallas con ronda "Desempate"; no suma puntos ni récord). Al separar temporadas, los cruces de la Temporada 1 no deben desempatar la 2.
 
 ## Brand Commitments
 

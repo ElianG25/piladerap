@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import type { RankedItem } from "@/lib/domain/league/types";
 import type { Movement } from "@/lib/domain/league/standings";
+import { tieAtCut } from "@/lib/domain/league/ranking";
 import type { SeasonInfo } from "@/lib/domain/league/season";
 import { hasNoStatsYet, hasPendingResults } from "@/lib/domain/league/rules";
 import { formatPoints } from "@/lib/shared/format";
@@ -103,6 +104,7 @@ export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5,
   const closed = Boolean(season?.closed);
   // El corte de la Nacional solo se marca sobre el ranking clasificatorio y sin filtrar.
   const nationals = season?.nationals?.live && !q ? season.nationals : null;
+  const tiedAt = nationals ? tieAtCut(ranking, nationals.spots) : null;
   const cutAfter = nationals ? rows.findLastIndex((mc) => mc.posicion <= nationals.spots) : -1;
 
   return (
@@ -164,7 +166,7 @@ export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5,
                 <Row mc={mc} move={movement.get(mc.alias.trim().toLowerCase())} following={isFollowing(mc.alias)} pending={hasNoStatsYet(mc, latestEventId)} champion={closed && mc.posicion === 1} onOpen={openMc} />
                 {nationals && i === cutAfter && i < rows.length - 1 && (
                   <li className="bg-pila px-3 py-1.5 text-center text-xs font-bold uppercase tracking-wide text-ink">
-                    Hasta aquí clasifican a la {nationals.name}
+                    {tiedAt ? `Empate en el puesto ${tiedAt}: una batalla extra decide quién clasifica` : `Hasta aquí clasifican a la ${nationals.name}`}
                   </li>
                 )}
               </Fragment>

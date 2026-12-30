@@ -8,6 +8,7 @@ export function NationalsBanner({ nationals }: { nationals: Nationals }) {
       <p className="mt-2 text-base font-bold">
         El ranking de la {nationals.season} es la clasificación: solo pasan los {nationals.spots} primeros.
       </p>
+      <p className="mt-1 text-sm">Los empates se rompen por enfrentamiento directo o con una batalla extra.</p>
     </section>
   );
 }
