@@ -7,9 +7,10 @@
 export const REGISTRATION_ERRORS: Record<string, { status: number; message: string }> = {
   NO_ACTIVE_EVENT: { status: 400, message: "No hay una fecha activa para inscribirse." },
   INSCRIPCIONES_CERRADAS: { status: 403, message: "Las inscripciones no están abiertas." },
-  CAMPOS_INCOMPLETOS: { status: 400, message: "Completa nombre, AKA y teléfono." },
+  CAMPOS_INCOMPLETOS: { status: 400, message: "Completa los campos obligatorios." },
   TELEFONO_INVALIDO: { status: 400, message: "El teléfono debe tener 10 dígitos." },
   CUPOS_AGOTADOS: { status: 409, message: "Los cupos están agotados." },
+  TRANSPORTE_LLENO: { status: 409, message: "Ya no quedan asientos en el transporte." },
   YA_INSCRITO: { status: 409, message: "Ese teléfono ya está inscrito para esta fecha." },
   HOJA_NO_EXISTE: { status: 400, message: "No se encontró la hoja de inscripciones." },
   RATE_LIMITED: { status: 429, message: "Demasiados intentos. Espera unos minutos e inténtalo de nuevo." },

@@ -52,6 +52,8 @@ export type RegistrationSheetPayload = {
   telefono: string;
   instagram: string;
   eventId: string;
+  tipo: "mc" | "publico";
+  transporte: boolean;
 };
 
 export type RegistrationSheetResponse = {

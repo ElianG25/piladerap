@@ -6,6 +6,7 @@ import type { SeasonInfo } from "@/lib/domain/league/season";
 import type { Countdown } from "@/app/hooks/useEventCountdown";
 import type { Section } from "@/app/hooks/useSectionRouter";
 import { getFinalBattle } from "@/lib/domain/league/rounds";
+import { flyerUrl } from "@/lib/domain/league/signup";
 import { formatEventDate } from "@/lib/shared/format";
 import { getYouTubeId } from "@/lib/shared/youtube";
 import { PilaMark } from "@/app/components/ui/PilaMark";
@@ -58,6 +59,8 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
   const finalId = finalBattle ? getYouTubeId(finalBattle.youtubeUrl) : null;
   const finalTitle = finalBattle ? `${finalBattle.mc1} vs ${finalBattle.mc2} · Final ${photoSource?.titulo ?? ""}`.trim() : "";
 
+  // Con fecha por venir y afiche propio, el afiche ocupa el lugar de la última final.
+  const flyer = mode === "upcoming" ? flyerUrl(featured) : null;
   const showCapacity = featured?.estado === "inscripciones";
   const pct = league.capacity.max > 0 ? Math.min(100, Math.round((league.capacity.total / league.capacity.max) * 100)) : 0;
 
@@ -77,7 +80,13 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
     <section aria-label={seasonOver ? `Campeón de la ${season.label}` : "Última fecha"} className="grid overflow-hidden border-2 border-ink bg-pila lg:grid-cols-[1.3fr_1fr]">
       {/* Foto real de la final (o la pila si todavía no hay video) */}
       <div className="relative min-h-60 bg-ink lg:min-h-[24rem]">
-        {finalId ? (
+        {flyer ? (
+          <button type="button" aria-label="Inscribirme" onClick={() => onNavigate("inscripcion")}
+            className="block h-[28rem] w-full cursor-pointer lg:absolute lg:inset-0 lg:h-full">
+            {/* eslint-disable-next-line @next/next/no-img-element -- afiche propio de proporción libre */}
+            <img src={flyer} alt={`Flyer de ${featured?.titulo ?? "la próxima fecha"}`} className="h-full w-full object-contain" />
+          </button>
+        ) : finalId ? (
           <button type="button" aria-label={"Ver la final: " + finalTitle}
             onClick={() => openVideo({ id: finalId, title: finalTitle, url: finalBattle!.youtubeUrl, battleId: finalBattle!.battleId })}
             className="group absolute inset-0 block h-full w-full cursor-pointer">
@@ -90,7 +99,7 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
             <PilaMark height="9rem" priority />
           </div>
         )}
-        {videoId && <HeroVideo id={videoId} />}
+        {videoId && !flyer && <HeroVideo id={videoId} />}
       </div>
 
       {/* Losa amarilla */}
@@ -157,7 +166,11 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
             </div>
             {showCapacity && (
               <div>
-                <p className="num text-base font-bold">{league.capacity.restantes} de {league.capacity.max} cupos libres</p>
+                <p className="num text-base font-bold">
+                  {featured?.cupoFlexible
+                    ? `${league.capacity.total} MCs anotados · ${league.capacity.max} cupos base`
+                    : `${league.capacity.restantes} de ${league.capacity.max} cupos libres`}
+                </p>
                 <div className="mt-1.5 h-2 bg-ink/20" role="presentation">
                   <div className="h-full bg-ink" style={{ width: `${pct}%` }} />
                 </div>

@@ -66,7 +66,7 @@ describe("adaptPayload — privacidad", () => {
       },
     };
     const { league } = adaptPayload(raw as Record<string, unknown>);
-    expect(league.registrations).toEqual([{ eventId: "f5", alias: "Zeta", estado: "confirmado" }]);
+    expect(league.registrations).toEqual([{ eventId: "f5", alias: "Zeta", estado: "confirmado", tipo: "", transporte: false }]);
     expect(league.participants).toEqual([{ eventId: "f5", alias: "Zeta", estado: "inscrito" }]);
     const serializado = JSON.stringify(league);
     expect(serializado).not.toContain("8095550000");

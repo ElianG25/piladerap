@@ -7,6 +7,8 @@ export type RegisterParticipantInput = {
   telefono: string;
   instagram: string;
   eventId: string;
+  tipo: "mc" | "publico";
+  transporte: boolean;
 };
 
 export type RegisterParticipantResult =

@@ -26,6 +26,18 @@ export type LeagueEvent = {
   orden: number;
   /** Portada de la playlist de la fecha (foto grupal). La agrega el servidor; no viene de la hoja. */
   coverUrl?: string;
+  /** Afiche de la fecha (ruta en /public, p. ej. "/flyers/santiago-2027.webp"). */
+  flyer?: string;
+  /** Precio de inscripción tal como se muestra ("300" o "RD$300"). */
+  precioInscripcion?: string;
+  /** Detalle del transporte privado: salida, hora, regreso. */
+  transporteInfo?: string;
+  /** Precio del transporte, texto libre ("RD$750 a 900 (estimado)"). */
+  transportePrecio?: string;
+  /** Asientos del transporte. 0 = la fecha no tiene transporte. */
+  transporteCupos?: number;
+  /** TRUE: maxCupos es la base, pero se siguen recibiendo MCs (entran por filtros). */
+  cupoFlexible?: boolean;
 };
 
 export type RankingItem = {
@@ -77,6 +89,9 @@ export type Registration = {
   eventId: string;
   alias: string;
   estado: string;
+  /** "mc" (por defecto) o "publico" (solo reserva transporte). */
+  tipo?: string;
+  transporte?: boolean;
 };
 
 /** Participante de una fecha (solo lo público). */

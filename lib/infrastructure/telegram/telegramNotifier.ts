@@ -13,6 +13,8 @@ export type RegistrationNotification = {
   telefono: string;
   instagram: string;
   eventId: string;
+  tipo?: "mc" | "publico";
+  transporte?: boolean;
 };
 
 /** Notificación best-effort a Telegram; no bloquea la respuesta al cliente. */
@@ -21,11 +23,16 @@ export function notifyRegistration(input: RegistrationNotification): void {
   const chatId = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chatId) return;
 
+  const publico = input.tipo === "publico";
+  const saludo = input.transporte
+    ? "Hola " + input.nombre + ", recibimos tu reserva del transporte de Pila de Ra'. Te confirmamos el precio y los datos para la transferencia."
+    : "Inscripcion recibida en Pila de Ra' - " + input.alias;
+
   const whatsappLink =
     "https://api.whatsapp.com/send?phone=1" +
     input.telefono +
     "&text=" +
-    encodeURIComponent("Inscripcion recibida en Pila de Ra' - " + input.alias);
+    encodeURIComponent(saludo);
 
   fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
     method: "POST",
@@ -34,9 +41,10 @@ export function notifyRegistration(input: RegistrationNotification): void {
       chat_id: chatId,
       parse_mode: "HTML",
       text:
-        "<b>NUEVA INSCRIPCION</b>\n\n" +
+        (publico ? "<b>RESERVA DE TRANSPORTE (publico)</b>\n\n" : "<b>NUEVA INSCRIPCION</b>\n\n") +
         "<b>Nombre:</b> " + escapeHtml(input.nombre) + "\n" +
-        "<b>Alias:</b> " + escapeHtml(input.alias) + "\n" +
+        (publico ? "" : "<b>Alias:</b> " + escapeHtml(input.alias) + "\n") +
+        "<b>Transporte:</b> " + (input.transporte ? "SI - pendiente de pago" : "no") + "\n" +
         "<b>Telefono:</b> " + escapeHtml(input.telefono) + "\n" +
         "<b>Instagram:</b> " + escapeHtml(input.instagram || "ninguno") + "\n" +
         (input.eventId ? "<b>Evento:</b> " + escapeHtml(input.eventId) + "\n" : "") +

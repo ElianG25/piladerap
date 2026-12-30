@@ -66,7 +66,11 @@ export async function POST(request: Request) {
     const instagram = String(body.instagram ?? "").trim();
     const eventId = String(body.eventId ?? "").trim();
 
-    if (!nombre || !alias || !telefono) {
+    // El público solo se anota para el transporte y no tiene AKA.
+    const tipo = body.tipo === "publico" ? "publico" : "mc";
+    const transporte = tipo === "publico" || body.transporte === true;
+
+    if (!nombre || (tipo === "mc" && !alias) || !telefono) {
       return NextResponse.json({ ok: false, error: "CAMPOS_INCOMPLETOS" }, { status: getErrorStatus("CAMPOS_INCOMPLETOS") });
     }
 
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "TELEFONO_INVALIDO" }, { status: getErrorStatus("TELEFONO_INVALIDO") });
     }
 
-    const result = await registerParticipant({ nombre, alias, telefono, instagram, eventId });
+    const result = await registerParticipant({ nombre, alias: tipo === "mc" ? alias : "", telefono, instagram, eventId, tipo, transporte });
 
     if (!result.ok) {
       return NextResponse.json(

@@ -47,6 +47,12 @@ const EventSchema: z.ZodType<LeagueEvent> = z.object({
   visible: bool,
   orden: num,
   coverUrl: z.string().optional(),
+  flyer: str,
+  precioInscripcion: str,
+  transporteInfo: str,
+  transportePrecio: str,
+  transporteCupos: num,
+  cupoFlexible: bool,
 });
 
 const RankingSchema: z.ZodType<RankingItem> = z.object({
@@ -88,6 +94,8 @@ const RegistrationSchema: z.ZodType<Registration> = z.object({
   eventId: str,
   alias: str,
   estado: str,
+  tipo: str,
+  transporte: bool,
 });
 
 const ParticipantSchema: z.ZodType<Participant> = z.object({
