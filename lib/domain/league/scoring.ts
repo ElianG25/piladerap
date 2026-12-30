@@ -5,6 +5,7 @@
  * tampoco cuenta como victoria, derrota ni réplica en el récord.
  * Desempate: batalla extra (ronda "Desempate" en la hoja) entre MCs igualados a puntos.
  * Solo decide quién queda arriba: no suma puntos ni cuenta en el récord.
+ * Filtros (ronda "Filtros"): deciden quién entra a las llaves; tampoco suman puntos ni récord.
  * (El jurado ya no suma puntos: cada uno puntuaba con criterio distinto.)
  */
 export const SCORING_RULES = [
@@ -35,14 +36,23 @@ export function isTiebreak(ronda: string): boolean {
   return ronda.trim().toLowerCase() === "desempate";
 }
 
-/** Rondas que no cuentan como victoria, derrota ni réplica. */
+export function isFilter(ronda: string): boolean {
+  return /^filtros?$/i.test(ronda.trim());
+}
+
+/** Rondas que no dan puntos de batalla: filtros y desempate. */
+export function isNonScoring(ronda: string): boolean {
+  return isFilter(ronda) || isTiebreak(ronda);
+}
+
+/** Rondas que no cuentan como victoria, derrota ni réplica (y van fuera de las llaves). */
 export function isOffRecord(ronda: string): boolean {
-  return isThirdPlace(ronda) || isTiebreak(ronda);
+  return isThirdPlace(ronda) || isNonScoring(ronda);
 }
 
 /** Puntos que saca un MC en una batalla. En el tercer puesto: 1 para el ganador, 0 para el otro. */
 export function battlePoints(tipoResultado: string, won: boolean, ronda = ""): number {
-  if (isTiebreak(ronda)) return 0;
+  if (isNonScoring(ronda)) return 0;
   if (isThirdPlace(ronda)) return won ? THIRD_PLACE_BONUS : 0;
   if (isReplica(tipoResultado)) return won ? 2 : 1;
   return won ? 3 : 0;

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Battle, LeagueEvent, MediaItem } from "@/lib/domain/league/types";
 import { getEventPlaylistUrl } from "@/lib/domain/league/rules";
 import { groupByRound, orderBracketRounds } from "@/lib/domain/league/rounds";
-import { isDisqualification, isOffRecord, isReplica, isThirdPlace, isTiebreak, THIRD_PLACE_BONUS } from "@/lib/domain/league/scoring";
+import { isDisqualification, isFilter, isOffRecord, isReplica, isThirdPlace, isTiebreak, THIRD_PLACE_BONUS } from "@/lib/domain/league/scoring";
 import { getYouTubeId } from "@/lib/shared/youtube";
 import { ExternalIcon, PlayIcon } from "@/app/components/ui/icons";
 import { btnOutline } from "@/app/components/ui/buttons";
@@ -49,6 +49,7 @@ function MatchCard({ battle, onPlay }: { battle: Battle; onPlay: (v: NonNullable
           {!battle.ganador ? "Sin resultado"
             : isThirdPlace(battle.ronda) ? `${disqualified ? "Ganó el tercer puesto por descalificación" : "Ganó el tercer puesto"} · +${THIRD_PLACE_BONUS} punto`
             : isTiebreak(battle.ronda) ? "Ganó el desempate"
+            : isFilter(battle.ronda) ? "Pasó el filtro"
             : disqualified ? "Ganó por descalificación"
             : replica ? "Ganó con réplica" : "Ganó directo"}
         </p>
@@ -131,19 +132,18 @@ export function BattleArchive({ battles, events, media }: BattleArchiveProps) {
   const current = eventsWithBattles.find((e) => e.eventId === selectedId) ?? eventsWithBattles[0] ?? null;
   const playlistUrl = current ? getEventPlaylistUrl(current, media) : null;
 
-  const { main, bracketRounds, connectors, extras, isBracket } = useMemo(() => {
+  const { all, bracketRounds, connectors, filters, extras, isBracket } = useMemo(() => {
     const all = current ? groupByRound(battles.filter((b) => b.eventId === current.eventId)) : [];
-    // Tercer puesto y desempate van fuera de las llaves.
+    // Filtros, tercer puesto y desempate van fuera de las llaves.
     const mainRounds = all.filter((g) => !isOffRecord(g.ronda));
-    const extraRounds = all.filter((g) => isOffRecord(g.ronda));
+    const filterRounds = all.filter((g) => isFilter(g.ronda));
+    const extraRounds = all.filter((g) => isOffRecord(g.ronda) && !isFilter(g.ronda));
     const counts = mainRounds.map((g) => g.battles.length);
     const bracket = counts.length >= 2 && counts.every((c, i) => i === 0 || c * 2 === counts[i - 1]);
     // Las llaves se ordenan por quién peleó contra quién, no por el orden de la hoja.
     const aligned = bracket ? orderBracketRounds(mainRounds) : { rounds: mainRounds, problems: [] as string[] };
-    return { main: mainRounds, bracketRounds: aligned.rounds, connectors: aligned.problems.length === 0, extras: extraRounds, isBracket: bracket };
+    return { all, bracketRounds: aligned.rounds, connectors: aligned.problems.length === 0, filters: filterRounds, extras: extraRounds, isBracket: bracket };
   }, [battles, current]);
-
-  const stacked = [...main, ...extras];
 
   return (
     <section aria-labelledby="batallas-titulo">
@@ -172,7 +172,7 @@ export function BattleArchive({ battles, events, media }: BattleArchiveProps) {
           </div>
 
           <nav aria-label="Ir a una ronda" className={`mt-4 flex flex-wrap gap-2 ${isBracket ? "lg:hidden" : ""}`}>
-            {stacked.map((g) => (
+            {all.map((g) => (
               <a key={g.ronda} href={`#ronda-${slug(g.ronda)}`}
                 className="flex min-h-11 items-center border-2 border-ink px-3 text-sm font-bold uppercase hover:bg-ink hover:text-pila">
                 {g.ronda}
@@ -183,6 +183,14 @@ export function BattleArchive({ battles, events, media }: BattleArchiveProps) {
           <div className="mt-6">
             {isBracket ? (
               <>
+                {filters.map((g) => (
+                  <section key={g.ronda} className="mb-8 hidden lg:block" aria-label={g.ronda}>
+                    <h3 className="display mb-2 text-3xl">{g.ronda}</h3>
+                    <div className="grid grid-cols-4 gap-3">
+                      {g.battles.map((b) => <MatchCard key={b.battleId} battle={b} onPlay={openVideo} />)}
+                    </div>
+                  </section>
+                ))}
                 <Bracket rounds={bracketRounds} connectors={connectors} onPlay={openVideo} />
                 {extras.map((g) => (
                   <section key={g.ronda} className="mt-8 hidden max-w-sm lg:ml-auto lg:block" aria-label={g.ronda}>
@@ -190,10 +198,10 @@ export function BattleArchive({ battles, events, media }: BattleArchiveProps) {
                     {g.battles.map((b) => <MatchCard key={b.battleId} battle={b} onPlay={openVideo} />)}
                   </section>
                 ))}
-                <StackedRounds rounds={stacked} onPlay={openVideo} className="lg:hidden" />
+                <StackedRounds rounds={all} onPlay={openVideo} className="lg:hidden" />
               </>
             ) : (
-              <StackedRounds rounds={stacked} onPlay={openVideo} />
+              <StackedRounds rounds={all} onPlay={openVideo} />
             )}
           </div>
         </>

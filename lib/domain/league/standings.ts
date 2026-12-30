@@ -1,6 +1,6 @@
 import type { Battle, LeagueEvent, RankingItem } from "./types";
 import { rankLeague } from "./ranking";
-import { battlePoints, isOffRecord, isTiebreak } from "./scoring";
+import { battlePoints, isNonScoring, isOffRecord } from "./scoring";
 import { roundRank } from "./rounds";
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -51,7 +51,7 @@ export function computeMovement(
   );
   const played = new Map<string, number>();
   for (const b of battles) {
-    if (b.eventId !== eventId || b.estado === "oculta" || isTiebreak(b.ronda)) continue;
+    if (b.eventId !== eventId || b.estado === "oculta" || isNonScoring(b.ronda)) continue;
     for (const n of [b.ganador, b.perdedor].filter(Boolean)) played.set(norm(n), (played.get(norm(n)) ?? 0) + 1);
   }
 

@@ -1,5 +1,5 @@
 import type { Battle, LeagueEvent, LeaguePayload } from "./types";
-import { isOffRecord, isReplica, isThirdPlace, isTiebreak, THIRD_PLACE_BONUS } from "./scoring";
+import { isNonScoring, isOffRecord, isReplica, isThirdPlace, THIRD_PLACE_BONUS } from "./scoring";
 import { getFinalBattle, groupByRound, orderBracketRounds } from "./rounds";
 import { hasNoStatsYet } from "./rules";
 import { asHttpUrl, getYouTubeId } from "@/lib/shared/youtube";
@@ -158,7 +158,7 @@ export function validateLeagueData(league: LeaguePayload, options: ValidateOptio
 
   // El mismo MC dos veces en la misma ronda de una fecha
   const perRound = new Map<string, { name: string; ids: string[] }>();
-  for (const b of battles.filter((x) => !isTiebreak(x.ronda)))
+  for (const b of battles.filter((x) => !isNonScoring(x.ronda)))
     for (const p of [b.mc1, b.mc2, b.mc3, b.mc4].filter(Boolean)) {
       const k = `${b.eventId}|${norm(b.ronda)}|${norm(p)}`;
       const cur = perRound.get(k) ?? { name: p, ids: [] };
@@ -219,7 +219,7 @@ export function validateLeagueData(league: LeaguePayload, options: ValidateOptio
   const calc = new Map<string, { p: number; v: number; d: number; r: number; t: number }>();
   const bump = (n: string) => calc.get(norm(n)) ?? calc.set(norm(n), { p: 0, v: 0, d: 0, r: 0, t: 0 }).get(norm(n))!;
   for (const b of battles) {
-    if (!b.ganador || !b.perdedor || norm(b.ganador) === norm(b.perdedor) || isTiebreak(b.ronda) || b.fueraDeTemporada) continue;
+    if (!b.ganador || !b.perdedor || norm(b.ganador) === norm(b.perdedor) || isNonScoring(b.ronda) || b.fueraDeTemporada) continue;
     const w = bump(b.ganador), l = bump(b.perdedor);
     // Tercer puesto: +1 al ganador y nada más (no suma victoria, derrota ni réplica)
     if (isThirdPlace(b.ronda)) { w.p += THIRD_PLACE_BONUS; w.t++; continue; }

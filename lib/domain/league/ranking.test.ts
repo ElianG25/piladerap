@@ -180,6 +180,12 @@ describe("desempate por batalla extra", () => {
     expect(tieAtCut(rankLeague(tabla, []), 3)).toBeNull();
   });
 
+  it("los filtros tampoco puntúan y se juegan antes de octavos", () => {
+    expect(battlePoints("directa", true, "Filtros")).toBe(0);
+    expect(roundRank("Filtros")).toBeLessThan(roundRank("Dieciseisavos"));
+    expect(roundRank("Dieciseisavos")).toBeLessThan(roundRank("Octavos"));
+  });
+
   it("no suma puntos ni entra en el récord", () => {
     expect(battlePoints("directa", true, "Desempate")).toBe(0);
     expect(summarizeMcBattles(getMcBattles([extra], "C"))).toEqual({ puntos: 0, victorias: 0, derrotas: 0, replicas: 0 });

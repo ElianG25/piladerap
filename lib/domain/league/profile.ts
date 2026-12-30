@@ -1,5 +1,5 @@
 import type { Battle } from "./types";
-import { battlePoints, isReplica, isThirdPlace, isTiebreak } from "./scoring";
+import { battlePoints, isNonScoring, isReplica, isThirdPlace } from "./scoring";
 import { roundRank } from "./rounds";
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -12,8 +12,8 @@ export type McBattleResult = {
   puntos: number;
   /** Batalla por el tercer puesto: da 1 punto extra al ganador y no cuenta como victoria ni derrota. */
   tercerPuesto: boolean;
-  /** Batalla extra para romper un empate: no suma puntos ni cuenta en el récord. */
-  desempate: boolean;
+  /** Filtro o desempate: no suma puntos ni cuenta en el récord. */
+  sinPuntos: boolean;
 };
 
 /** Batallas de un MC (1 vs 1 con ganador definido), de la fecha más reciente a la más vieja. */
@@ -32,7 +32,7 @@ export function getMcBattles(battles: Battle[], alias: string): McBattleResult[]
       replica: isReplica(battle.tipoResultado),
       puntos: battlePoints(battle.tipoResultado, won, battle.ronda),
       tercerPuesto: isThirdPlace(battle.ronda),
-      desempate: isTiebreak(battle.ronda),
+      sinPuntos: isNonScoring(battle.ronda),
     });
   }
   return out.sort((a, b) => {
@@ -41,7 +41,7 @@ export function getMcBattles(battles: Battle[], alias: string): McBattleResult[]
   });
 }
 
-const cuenta = (r: McBattleResult) => !r.tercerPuesto && !r.desempate;
+const cuenta = (r: McBattleResult) => !r.tercerPuesto && !r.sinPuntos;
 
 export function summarizeMcBattles(results: McBattleResult[]) {
   return results.reduce(
