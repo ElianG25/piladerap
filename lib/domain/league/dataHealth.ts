@@ -219,7 +219,7 @@ export function validateLeagueData(league: LeaguePayload, options: ValidateOptio
   const calc = new Map<string, { p: number; v: number; d: number; r: number; t: number }>();
   const bump = (n: string) => calc.get(norm(n)) ?? calc.set(norm(n), { p: 0, v: 0, d: 0, r: 0, t: 0 }).get(norm(n))!;
   for (const b of battles) {
-    if (!b.ganador || !b.perdedor || norm(b.ganador) === norm(b.perdedor) || isTiebreak(b.ronda)) continue;
+    if (!b.ganador || !b.perdedor || norm(b.ganador) === norm(b.perdedor) || isTiebreak(b.ronda) || b.fueraDeTemporada) continue;
     const w = bump(b.ganador), l = bump(b.perdedor);
     // Tercer puesto: +1 al ganador y nada más (no suma victoria, derrota ni réplica)
     if (isThirdPlace(b.ronda)) { w.p += THIRD_PLACE_BONUS; w.t++; continue; }

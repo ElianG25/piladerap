@@ -20,6 +20,11 @@ function topBy<T>(items: T[], value: (t: T) => number, min = 1): { max: number; 
 export function getSeasonRecords(ranking: RankingItem[], battles: Battle[], events: LeagueEvent[]): SeasonRecord[] {
   const out: SeasonRecord[] = [];
 
+  // Las batallas y fechas de otra temporada no entran en los récords de esta.
+  const outside = new Set(battles.filter((b) => b.fueraDeTemporada).map((b) => b.eventId));
+  const seasonBattles = battles.filter((b) => !b.fueraDeTemporada);
+  const seasonEvents = events.filter((e) => !outside.has(e.eventId));
+
   const victorias = topBy(ranking, (r) => r.victorias, 2);
   if (victorias)
     out.push({ id: "victorias", titulo: "Más victorias", valor: String(victorias.max), quienes: victorias.winners.map((w) => w.alias), detalle: "en toda la temporada" });
@@ -36,7 +41,7 @@ export function getSeasonRecords(ranking: RankingItem[], battles: Battle[], even
   const streak = new Map<string, number>();
   const best = new Map<string, number>();
   const names = new Map<string, string>();
-  for (const b of chronological(battles, events)) {
+  for (const b of chronological(seasonBattles, seasonEvents)) {
     if (!b.ganador || !b.perdedor || isOffRecord(b.ronda)) continue; // tercer puesto y desempate no cuentan como victoria
     const w = norm(b.ganador);
     const l = norm(b.perdedor);
@@ -52,15 +57,15 @@ export function getSeasonRecords(ranking: RankingItem[], battles: Battle[], even
 
   // Mejor fecha individual
   let mejor: { alias: string; puntos: number; fecha: string } | null = null;
-  for (const e of events)
-    for (const [k, pts] of eventPoints(battles, e.eventId))
+  for (const e of seasonEvents)
+    for (const [k, pts] of eventPoints(seasonBattles, e.eventId))
       if (!mejor || pts > mejor.puntos) mejor = { alias: names.get(k) ?? k, puntos: pts, fecha: e.titulo };
   if (mejor && mejor.puntos >= 6)
     out.push({ id: "mejor-fecha", titulo: "Mejor fecha", valor: `${mejor.puntos} pts`, quienes: [mejor.alias], detalle: mejor.fecha });
 
   // Más títulos de fecha
   const titles = new Map<string, number>();
-  for (const e of events) if (e.estado === "finalizada" && e.campeon) titles.set(e.campeon, (titles.get(e.campeon) ?? 0) + 1);
+  for (const e of seasonEvents) if (e.estado === "finalizada" && e.campeon) titles.set(e.campeon, (titles.get(e.campeon) ?? 0) + 1);
   const titulos = topBy([...titles.entries()], (t) => t[1], 2);
   if (titulos)
     out.push({ id: "titulos", titulo: "Más fechas ganadas", valor: String(titulos.max), quienes: titulos.winners.map((w) => w[0]), detalle: "campeón de fecha" });

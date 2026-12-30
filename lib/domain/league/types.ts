@@ -8,6 +8,8 @@ export type EventStatus =
 
 export type LeagueEvent = {
   eventId: string;
+  /** Número de temporada (columna `temporada` de Eventos); 0 o ausente si la hoja no lo trae. */
+  temporada?: number;
   numero: number;
   titulo: string;
   label: string;
@@ -74,6 +76,8 @@ export type Battle = {
   estado: string;
   tipoResultado: string;
   cuentaParaLiga: boolean;
+  /** Es de una temporada distinta a la del ranking: no desempata ni entra en sus récords. */
+  fueraDeTemporada?: boolean;
   puntosMc1: number;
   puntosMc2: number;
   notas: string;

@@ -172,6 +172,10 @@ describe("desempate por batalla extra", () => {
     expect(tieAtCut(resuelto, 2)).toBeNull();
   });
 
+  it("un cruce de otra temporada no desempata", () => {
+    expect(rankLeague(tabla, [{ ...extra, fueraDeTemporada: true }]).map((x) => x.posicion)).toEqual([1, 2, 2]);
+  });
+
   it("no hay aviso si todos los empatados caben", () => {
     expect(tieAtCut(rankLeague(tabla, []), 3)).toBeNull();
   });

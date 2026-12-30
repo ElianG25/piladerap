@@ -51,7 +51,7 @@ function headToHeadScores(group: RankingItem[], battles: Battle[]): Map<string, 
   if (group.length < 2) return scores;
   const names = new Set(group.map((g) => norm(g.alias)));
   for (const b of battles) {
-    if (b.estado === "oculta" || !b.ganador || !b.perdedor) continue;
+    if (b.estado === "oculta" || b.fueraDeTemporada || !b.ganador || !b.perdedor) continue;
     const w = norm(b.ganador);
     const l = norm(b.perdedor);
     if (w !== l && names.has(w) && names.has(l)) scores.set(w, (scores.get(w) ?? 0) + 1);

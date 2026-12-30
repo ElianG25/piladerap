@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { shareFinalVideoWithThirdPlace } from "@/lib/domain/league/rounds";
+import { markOtherSeasons } from "@/lib/domain/league/season";
 import type { LeagueEvent, LeaguePayload, RankingItem, Battle, Registration, Participant, MediaItem } from "@/lib/domain/league/types";
 
 /* ── Coerciones seguras ──────────────────────────────────────────── */
@@ -53,6 +54,7 @@ const EventSchema: z.ZodType<LeagueEvent> = z.object({
   transportePrecio: str,
   transporteCupos: num,
   cupoFlexible: bool,
+  temporada: num,
 });
 
 const RankingSchema: z.ZodType<RankingItem> = z.object({
@@ -166,7 +168,7 @@ export function adaptPayload(raw: Record<string, unknown>): { ok: true; league: 
     registrations: parseArray(rawLeague.registrations, RegistrationSchema, "registrations"),
     participants: parseArray(rawLeague.participants, ParticipantSchema, "participants"),
     ranking: parseArray(rawLeague.ranking, RankingSchema, "ranking"),
-    battles: shareFinalVideoWithThirdPlace(parseArray(rawLeague.battles, BattleSchema, "battles")),
+    battles: markOtherSeasons(shareFinalVideoWithThirdPlace(parseArray(rawLeague.battles, BattleSchema, "battles")), events, config),
     media: parseArray(rawLeague.media, MediaSchema, "media"),
     capacity: normalizeCapacity(rawLeague.capacity),
   };

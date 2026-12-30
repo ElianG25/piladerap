@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { getSeasonInfo } from "./season";
+import { getSeasonInfo, markOtherSeasons } from "./season";
+import type { Battle, LeagueEvent } from "./types";
 
 describe("getSeasonInfo", () => {
   const now = new Date("2026-12-01T12:00:00Z");
@@ -34,5 +35,20 @@ describe("getSeasonInfo", () => {
     expect(getSeasonInfo({ ...config, seasonLabel: "Temporada 2" }, now).nationals).toEqual({
       name: "Nacional 2027", spots: 16, season: "Temporada 2", live: true,
     });
+  });
+});
+
+describe("markOtherSeasons", () => {
+  const events = [{ eventId: "a", temporada: 1 }, { eventId: "b", temporada: 2 }, { eventId: "c" }] as LeagueEvent[];
+  const battles = events.map((e) => ({ eventId: e.eventId }) as Battle);
+  const marked = (seasonLabel?: string) =>
+    markOtherSeasons(battles, events, seasonLabel ? { seasonLabel } : {}).map((b) => Boolean(b.fueraDeTemporada));
+
+  it("aparta las batallas de otra temporada y deja las que no dicen cuál son", () => {
+    expect(marked("Temporada 2")).toEqual([true, false, false]);
+  });
+
+  it("sin temporada en Config no aparta nada", () => {
+    expect(marked()).toEqual([false, false, false]);
   });
 });

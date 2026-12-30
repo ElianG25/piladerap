@@ -19,6 +19,7 @@
 
 pdr.xlsx
 google-apps-scripts.gs
+google-apps-scripts.listas.gs
 
 # production
 /build

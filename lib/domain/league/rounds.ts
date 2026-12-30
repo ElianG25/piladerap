@@ -1,7 +1,7 @@
 import type { Battle } from "./types";
 import { isDisqualification, isThirdPlace } from "./scoring";
 
-const ORDER = ["octavos", "cuartos", "semifinal", "final", "tercer puesto"];
+const ORDER = ["dieciseisavos", "octavos", "cuartos", "semifinal", "final", "tercer puesto"];
 
 /** Posición de una ronda dentro de la fecha (Octavos primero, Tercer puesto último). */
 export function roundRank(ronda: string): number {

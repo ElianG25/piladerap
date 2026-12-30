@@ -1,4 +1,6 @@
-/** Estado de la temporada, leído de la hoja Config (sin cambiar el modelo de datos). */
+import type { Battle, LeagueEvent } from "./types";
+
+/** Estado de la temporada, leído de la hoja Config. */
 export type SeasonInfo = {
   /** La temporada terminó: la portada y el ranking muestran al campeón de la liga. */
   closed: boolean;
@@ -41,6 +43,25 @@ export function getSeasonInfo(config: Record<string, string> | undefined, now: D
     nextNote: config?.seasonNextNote?.trim() || DEFAULT_NEXT_NOTE,
     nationals: getNationals(config, label, closed),
   };
+}
+
+/**
+ * Marca las batallas que no son de la temporada del ranking (la de `seasonLabel`),
+ * para que los cruces de un año no desempaten la tabla del siguiente. Sin número
+ * de temporada en Config o en Eventos, no se excluye nada.
+ */
+export function markOtherSeasons(
+  battles: Battle[],
+  events: LeagueEvent[],
+  config: Record<string, string> | undefined
+): Battle[] {
+  const current = Number(config?.seasonLabel?.match(/\d+/)?.[0]);
+  if (!current) return battles;
+  const seasonOf = new Map(events.map((e) => [e.eventId, e.temporada ?? 0]));
+  return battles.map((b) => {
+    const season = seasonOf.get(b.eventId);
+    return season && season !== current ? { ...b, fueraDeTemporada: true } : b;
+  });
 }
 
 function getNationals(config: Record<string, string> | undefined, label: string, closed: boolean): Nationals | null {
