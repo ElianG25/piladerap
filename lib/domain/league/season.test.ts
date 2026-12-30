@@ -21,4 +21,18 @@ describe("getSeasonInfo", () => {
     expect(s.label).toBe("Temporada 1");
     expect(s.nextNote).toBe("La Temporada 2 arranca en 2027.");
   });
+
+  it("la Nacional solo aparece con nombre y cupos válidos", () => {
+    expect(getSeasonInfo({}, now).nationals).toBeNull();
+    expect(getSeasonInfo({ nacionalNombre: "Nacional 2027", nacionalCupos: "0" }, now).nationals).toBeNull();
+  });
+
+  it("el corte solo se marca sobre el ranking de la temporada clasificatoria", () => {
+    const config = { nacionalNombre: "Nacional 2027", nacionalCupos: "16", nacionalTemporada: "Temporada 2" };
+    expect(getSeasonInfo({ ...config, seasonLabel: "Temporada 1", seasonClosed: "TRUE" }, now).nationals?.live).toBe(false);
+    expect(getSeasonInfo({ ...config, seasonLabel: "Temporada 1" }, now).nationals?.live).toBe(false);
+    expect(getSeasonInfo({ ...config, seasonLabel: "Temporada 2" }, now).nationals).toEqual({
+      name: "Nacional 2027", spots: 16, season: "Temporada 2", live: true,
+    });
+  });
 });

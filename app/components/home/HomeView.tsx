@@ -17,6 +17,7 @@ import { ScoringRules } from "@/app/components/league/ScoringRules";
 import { LatestBattles } from "@/app/components/league/LatestBattles";
 import { BattleArchive } from "@/app/components/league/BattleArchive";
 import { RegistrationCard } from "@/app/components/league/RegistrationCard";
+import { NationalsBanner } from "@/app/components/league/NationalsBanner";
 import { PilaMark } from "@/app/components/ui/PilaMark";
 import { NavIcon } from "@/app/components/home/NavIcon";
 import { NotificationBell } from "@/app/components/notifications/NotificationBell";
@@ -109,6 +110,7 @@ export function HomeView({
                     season={season} podium={podium}
                     onNavigate={onNavigate}
                   />
+                  {season.nationals && <NationalsBanner nationals={season.nationals} />}
                   <NotificationBanner />
                   <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-start">
                     {showRanking && <Scoreboard ranking={ranking} movement={movement} latestEventId={league.latestCompletedEvent?.eventId ?? null} season={season} />}
@@ -121,6 +123,7 @@ export function HomeView({
                 <div className="grid gap-8 lg:grid-cols-[minmax(0,44rem)_1fr] lg:items-start">
                   <Scoreboard ranking={ranking} movement={movement} latestEventId={league.latestCompletedEvent?.eventId ?? null} limit={ranking.length} variant="full" season={season} />
                   <div className="space-y-8">
+                    {season.nationals && <NationalsBanner nationals={season.nationals} />}
                     <ScoringRules narrow />
                     <SeasonExtras ranking={ranking} battles={battles} events={events} />
                   </div>

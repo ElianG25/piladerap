@@ -6,6 +6,19 @@ export type SeasonInfo = {
   label: string;
   /** Qué decir mientras no hay fechas (p. ej. cuándo vuelve la liga). */
   nextNote: string;
+  /** Nacional a la que clasifica el ranking; null si Config no la define. */
+  nationals: Nationals | null;
+};
+
+export type Nationals = {
+  /** P. ej. "Nacional 2027". */
+  name: string;
+  /** Cuántos clasifican (los primeros del ranking). */
+  spots: number;
+  /** Temporada cuyo ranking clasifica, p. ej. "Temporada 2". */
+  season: string;
+  /** El ranking que se está mostrando es el clasificatorio (se marca el corte). */
+  live: boolean;
 };
 
 const DEFAULT_NEXT_NOTE = "La próxima temporada se anuncia pronto.";
@@ -15,12 +28,25 @@ const DEFAULT_NEXT_NOTE = "La próxima temporada se anuncia pronto.";
  *   seasonClosed   TRUE cuando terminó la temporada
  *   seasonLabel    "Temporada 1"
  *   seasonNextNote "La Temporada 2 arranca en 2027."
+ *   nacionalNombre    "Nacional 2027"
+ *   nacionalCupos     16
+ *   nacionalTemporada "Temporada 2"
  */
 export function getSeasonInfo(config: Record<string, string> | undefined, now: Date = new Date()): SeasonInfo {
   const closed = String(config?.seasonClosed ?? "").trim().toLowerCase() === "true";
+  const label = config?.seasonLabel?.trim() || `Temporada ${now.getFullYear()}`;
   return {
     closed,
-    label: config?.seasonLabel?.trim() || `Temporada ${now.getFullYear()}`,
+    label,
     nextNote: config?.seasonNextNote?.trim() || DEFAULT_NEXT_NOTE,
+    nationals: getNationals(config, label, closed),
   };
+}
+
+function getNationals(config: Record<string, string> | undefined, label: string, closed: boolean): Nationals | null {
+  const name = config?.nacionalNombre?.trim();
+  const spots = Number(config?.nacionalCupos);
+  if (!name || !Number.isInteger(spots) || spots <= 0) return null;
+  const season = config?.nacionalTemporada?.trim() || label;
+  return { name, spots, season, live: !closed && season.toLowerCase() === label.toLowerCase() };
 }

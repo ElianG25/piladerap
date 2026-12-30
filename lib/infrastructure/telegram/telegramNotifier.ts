@@ -1,3 +1,6 @@
+import { buildWhatsappMessage, type RegistrationContext } from "@/lib/domain/league/registrationMessage";
+import { formatEventDate } from "@/lib/shared/format";
+
 function escapeHtml(value: unknown) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -17,39 +20,59 @@ export type RegistrationNotification = {
   transporte?: boolean;
 };
 
-/** Notificación best-effort a Telegram; no bloquea la respuesta al cliente. */
-export function notifyRegistration(input: RegistrationNotification): void {
+/**
+ * Notificación best-effort a Telegram: nunca rechaza, pero hay que esperarla.
+ * En serverless, un fetch sin await puede cortarse al enviar la respuesta.
+ */
+export async function notifyRegistration(input: RegistrationNotification, context: RegistrationContext = {}): Promise<void> {
   const token = process.env.TELEGRAM_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chatId) return;
+  if (!token || !chatId) {
+    console.error("Telegram sin configurar: faltan TELEGRAM_TOKEN o TELEGRAM_CHAT_ID");
+    return;
+  }
 
   const publico = input.tipo === "publico";
-  const saludo = input.transporte
-    ? "Hola " + input.nombre + ", recibimos tu reserva del transporte de Pila de Ra'. Te confirmamos el precio y los datos para la transferencia."
-    : "Inscripcion recibida en Pila de Ra' - " + input.alias;
+  const { event } = context;
+  const hasTransport = (event?.transporteCupos ?? 0) > 0 || Boolean(input.transporte);
+  const eventName = event
+    ? [event.titulo, event.fechaEvento ? formatEventDate(event.fechaEvento) : ""].filter(Boolean).join(" · ")
+    : input.eventId;
 
   const whatsappLink =
     "https://api.whatsapp.com/send?phone=1" +
     input.telefono +
     "&text=" +
-    encodeURIComponent(saludo);
+    encodeURIComponent(buildWhatsappMessage(input, context));
 
-  fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+  const text = [
+    publico ? "🚌 <b>RESERVA DE TRANSPORTE (público)</b>" : "🔥 <b>NUEVA INSCRIPCIÓN</b>",
+    "",
+    "👤 <b>Nombre:</b> " + escapeHtml(input.nombre),
+    publico ? null : "🎤 <b>Alias:</b> " + escapeHtml(input.alias),
+    "📱 <b>Teléfono:</b> " + escapeHtml(input.telefono),
+    "📸 <b>Instagram:</b> " + escapeHtml(input.instagram || "No IG ❌"),
+    hasTransport ? "🚌 <b>Transporte:</b> " + (input.transporte ? "SÍ, pendiente de pago" : "No, llega por su cuenta") : null,
+    eventName ? "📆 <b>Evento:</b> " + escapeHtml(eventName) : null,
+    "",
+    '👉 <a href="' + escapeHtml(whatsappLink) + '">Escribir por WhatsApp</a>',
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+
+  const request = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: chatId,
-      parse_mode: "HTML",
-      text:
-        (publico ? "<b>RESERVA DE TRANSPORTE (publico)</b>\n\n" : "<b>NUEVA INSCRIPCION</b>\n\n") +
-        "<b>Nombre:</b> " + escapeHtml(input.nombre) + "\n" +
-        (publico ? "" : "<b>Alias:</b> " + escapeHtml(input.alias) + "\n") +
-        "<b>Transporte:</b> " + (input.transporte ? "SI - pendiente de pago" : "no") + "\n" +
-        "<b>Telefono:</b> " + escapeHtml(input.telefono) + "\n" +
-        "<b>Instagram:</b> " + escapeHtml(input.instagram || "ninguno") + "\n" +
-        (input.eventId ? "<b>Evento:</b> " + escapeHtml(input.eventId) + "\n" : "") +
-        "\n<a href=\"" + escapeHtml(whatsappLink) + "\">WhatsApp</a>",
-    }),
-    cache: "no-store",
-  }).catch((err: unknown) => console.error("Telegram error:", err));
+    // Sin vista previa: el enlace de WhatsApp metía una tarjeta enorme en cada aviso.
+    body: JSON.stringify({ chat_id: chatId, parse_mode: "HTML", text, link_preview_options: { is_disabled: true } }),
+    cache: "no-store" as const,
+    signal: AbortSignal.timeout(5000),
+  };
+
+  try {
+    const res = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", request);
+    if (!res.ok) console.error("Telegram rechazó el aviso:", res.status, await res.text());
+  } catch (err: unknown) {
+    console.error("Telegram error:", err);
+  }
 }

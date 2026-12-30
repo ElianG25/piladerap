@@ -170,10 +170,17 @@ export function RegistrationCard({ activeEvent, capacity, registrations, season 
 
           {price && <p className="mt-1 text-base font-bold">Inscripción para rapear: {price}{transport ? ". Sin transporte, se paga en el evento." : ""}</p>}
 
+          {season?.nationals && (
+            <p className="mt-3 border-l-4 border-pila pl-3 text-base">
+              <span className="font-bold">Rumbo a la {season.nationals.name}.</span>{" "}
+              Esta fecha suma al ranking de la {season.nationals.season}: solo clasifican los {season.nationals.spots} primeros.
+            </p>
+          )}
+
           <div className="mt-5">
             <p className="num text-lg font-bold">
               {!flexible ? `${capacity.restantes} de ${capacity.max} cupos libres`
-                : capacity.restantes > 0 ? `${capacity.total} MCs anotados · ${capacity.max} cupos base`
+                : capacity.restantes > 0 ? `${capacity.total} ${capacity.total === 1 ? "MC anotado" : "MCs anotados"} · ${capacity.max} cupos base`
                 : `${capacity.total} MCs anotados. Se llenaron los ${capacity.max} cupos base: puedes anotarte y entras por filtros.`}
             </p>
             <div className="mt-1.5 h-3 border-2 border-ink" role="presentation">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import type { RankedItem } from "@/lib/domain/league/types";
 import type { Movement } from "@/lib/domain/league/standings";
 import type { SeasonInfo } from "@/lib/domain/league/season";
@@ -101,6 +101,9 @@ export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5,
   const provisional = ranking.length > 0 && hasPendingResults(ranking, latestEventId);
   const tiesVisible = rows.some((r) => r.empatado);
   const closed = Boolean(season?.closed);
+  // El corte de la Nacional solo se marca sobre el ranking clasificatorio y sin filtrar.
+  const nationals = season?.nationals?.live && !q ? season.nationals : null;
+  const cutAfter = nationals ? rows.findLastIndex((mc) => mc.posicion <= nationals.spots) : -1;
 
   return (
     <section aria-labelledby="ranking-titulo" className="board overflow-hidden">
@@ -156,7 +159,16 @@ export function Scoreboard({ ranking, movement, latestEventId = null, limit = 5,
             <span>#</span><span>MC</span><span className="hidden text-right sm:block">Récord</span><span className="text-right">Pts</span>
           </div>
           <ul className="divide-y divide-ink-line">
-            {rows.map((mc) => <Row key={mc.alias} mc={mc} move={movement.get(mc.alias.trim().toLowerCase())} following={isFollowing(mc.alias)} pending={hasNoStatsYet(mc, latestEventId)} champion={closed && mc.posicion === 1} onOpen={openMc} />)}
+            {rows.map((mc, i) => (
+              <Fragment key={mc.alias}>
+                <Row mc={mc} move={movement.get(mc.alias.trim().toLowerCase())} following={isFollowing(mc.alias)} pending={hasNoStatsYet(mc, latestEventId)} champion={closed && mc.posicion === 1} onOpen={openMc} />
+                {nationals && i === cutAfter && i < rows.length - 1 && (
+                  <li className="bg-pila px-3 py-1.5 text-center text-xs font-bold uppercase tracking-wide text-ink">
+                    Hasta aquí clasifican a la {nationals.name}
+                  </li>
+                )}
+              </Fragment>
+            ))}
           </ul>
         </>
       )}

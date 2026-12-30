@@ -24,6 +24,10 @@ describe("mapsUrl", () => {
   it("codifica el lugar", () => {
     expect(mapsUrl("Plaza X")).toContain("query=Plaza%20X%2C%20Santo%20Domingo");
   });
+
+  it("no añade Santo Domingo a una fecha fuera de la capital", () => {
+    expect(mapsUrl("Monumento, Santiago")).toMatch(/query=Monumento%2C%20Santiago$/);
+  });
 });
 
 describe("buildCalendarIcs", () => {

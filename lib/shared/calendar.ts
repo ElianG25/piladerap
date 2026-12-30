@@ -52,5 +52,7 @@ export function buildCalendarIcs(events: LeagueEvent[]): string {
 
 /** Enlace a Google Maps buscando el lugar de la fecha. */
 export function mapsUrl(place: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place}, Santo Domingo`)}`;
+  // Las fechas de Santo Domingo no escriben la ciudad; las de fuera sí.
+  const query = /santiago|santo domingo/i.test(place) ? place : `${place}, Santo Domingo`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }

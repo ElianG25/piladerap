@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { getLeague } from "@/lib/application/league/getLeague";
-import { registerParticipant } from "@/lib/application/league/registerParticipant";
+import { registerParticipant, sendRegistrationNotice } from "@/lib/application/league/registerParticipant";
 import { getErrorStatus } from "@/lib/domain/league/registrationErrors";
 import {
   isSheetsConfigured,
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     const eventId = String(body.eventId ?? "").trim();
 
     // El público solo se anota para el transporte y no tiene AKA.
-    const tipo = body.tipo === "publico" ? "publico" : "mc";
+    const tipo: "mc" | "publico" = body.tipo === "publico" ? "publico" : "mc";
     const transporte = tipo === "publico" || body.transporte === true;
 
     if (!nombre || (tipo === "mc" && !alias) || !telefono) {
@@ -78,7 +78,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: "TELEFONO_INVALIDO" }, { status: getErrorStatus("TELEFONO_INVALIDO") });
     }
 
-    const result = await registerParticipant({ nombre, alias: tipo === "mc" ? alias : "", telefono, instagram, eventId, tipo, transporte });
+    const participant = { nombre, alias: tipo === "mc" ? alias : "", telefono, instagram, eventId, tipo, transporte };
+    const result = await registerParticipant(participant);
 
     if (!result.ok) {
       return NextResponse.json(
@@ -86,6 +87,9 @@ export async function POST(request: Request) {
         { status: getErrorStatus(result.error) }
       );
     }
+
+    // El aviso sale después de responder; after() mantiene viva la función hasta que termine.
+    after(() => sendRegistrationNotice(participant));
 
     return NextResponse.json({ ok: true, restantes: result.restantes });
   } catch (error) {

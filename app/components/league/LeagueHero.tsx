@@ -168,7 +168,7 @@ export function LeagueHero({ league, battles, timeLeft, videoId, slogan, counts,
               <div>
                 <p className="num text-base font-bold">
                   {featured?.cupoFlexible
-                    ? `${league.capacity.total} MCs anotados · ${league.capacity.max} cupos base`
+                    ? `${league.capacity.total} ${league.capacity.total === 1 ? "MC anotado" : "MCs anotados"} · ${league.capacity.max} cupos base`
                     : `${league.capacity.restantes} de ${league.capacity.max} cupos libres`}
                 </p>
                 <div className="mt-1.5 h-2 bg-ink/20" role="presentation">
